@@ -59,7 +59,7 @@
     "turndown": "^7.2.5"
   },
   "peerDependencies": {
-    "@llm-newsletter-kit/core": "~3.2.0"
+    "@llm-newsletter-kit/core": "~3.2.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
