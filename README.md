@@ -67,10 +67,10 @@ For academic publications:
 ## Installation
 
 ```bash
-npm install @heripo/research-radar '@llm-newsletter-kit/core@~3.2.0'
+npm install @heripo/research-radar '@llm-newsletter-kit/core@~3.2.5'
 ```
 
-**Requirements**: Node.js 24.22.1 or newer within 24.x, or >= 26.12.1, and an ESM application. Node.js 25 is not supported. The package exports `dist/index.js` and TypeScript declarations (`dist/index.d.ts`), with a JavaScript sourcemap. The core engine is a peer dependency; the current supported range is `~3.2.0`. Core 3.2.0 is required for byte-based image analysis with `analyzeImagesOptions.customFetch` and integer importance scores. Recent-title guarding, source-grounded deadline extraction, the crawl-timeout retry handling and the generation self-verification retry cap that Radar relies on came with 3.1.1.
+**Requirements**: Node.js 24.22.1 or newer within 24.x, or >= 26.12.1, and an ESM application. Node.js 25 is not supported. The package exports `dist/index.js` and TypeScript declarations (`dist/index.d.ts`), with a JavaScript sourcemap. The core engine is a peer dependency; the current supported range is `~3.2.5`. Core 3.2.5 is required because core renders the generated newsletter body to HTML before Radar adds its own sections, and 3.2.5 is the first release that requires `safe-markdown2html` 1.0.23; with an older core, an existing lockfile can keep the previous renderer for that body even though Radar itself requires 1.0.23. Core 3.2.0 introduced byte-based image analysis with `analyzeImagesOptions.customFetch` and integer importance scores. Recent-title guarding, source-grounded deadline extraction, the crawl-timeout retry handling and the generation self-verification retry cap that Radar relies on came with 3.1.1.
 
 An OpenAI API key is always required and supplies all default models. The optional compatibility path for Anthropic or Google newsletter generation additionally requires that provider's key. Keys are passed explicitly to the library; load environment variables in your application.
 
@@ -88,7 +88,19 @@ For npm applications, merge the following into the **application's root `package
 }
 ```
 
-Run `npm install`, inspect `npm ls undici`, and run `npm audit`, then commit the application's updated lockfile. If your application directly depends on undici 7.x, update that direct dependency to `^7.30.0` as well. A clean audit of this repository does not certify a consumer's dependency graph.
+Cheerio and `juice` (used directly by this package and by core) also reach `css-what` through `cheerio-select`, and the latest `cheerio-select` (2.1.0) still requires `css-what` 6, which has no fix for [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4), [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942), and [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff). This repository overrides it, but that override does not reach your install either. Add it to the same root `overrides` until `cheerio-select` accepts `css-what` 8.1 or later:
+
+```json
+{
+  "overrides": {
+    "css-what": "^8.1.0"
+  }
+}
+```
+
+The 8.x API that `cheerio-select` and `css-select` use is unchanged, and this repository's tests and builds run with it.
+
+Run `npm install`, inspect `npm ls undici css-what`, and run `npm audit`, then commit the application's updated lockfile. If your application directly depends on undici 7.x, update that direct dependency to `^7.30.0` as well. A clean audit of this repository does not certify a consumer's dependency graph.
 
 ## Quick Start
 
@@ -151,8 +163,8 @@ Candidate selection belongs to your repository. Persist `usedArticles` associati
 
 ### Recent titles and source deadlines
 
-These APIs use the published core 3.2.1 package. The peer dependency requires
-`~3.2.0`, and `npm ci` installs the locked package without a local core link.
+These APIs use the published core 3.2.5 package. The peer dependency requires
+`~3.2.5`, and `npm ci` installs the locked package without a local core link.
 
 - Implement optional `NewsletterRepository.findRecentPublishedTitles({ fromInclusive, toExclusive })`
   to enable the title guard. Radar supplies the seven calendar days before the
@@ -339,7 +351,7 @@ The optional `contentGeneration: { provider, apiKey, model? }` compatibility pat
 
 Core 3.2 downloads each article's images and sends their bytes instead of URLs, refusing non-public addresses. When the application supplies `customFetch`, images are downloaded through it behind a robots.txt gate, so a proxy or TLS workaround a board needs applies to its images too; that gate's robots.txt lookup never follows a redirect to another host. Core checks every image URL and redirect hop before calling that fetch, but checking the address at connect time, against DNS rebinding, is then up to the application's fetch. Without `customFetch`, core's own download is used, which checks addresses as it connects but skips robots.txt for images. The analysis prompt asks for two labelled paragraphs: `시각 맥락` describes what the images show, and `이미지 속 정보` carries legible text read from them — event names, dates, venues, organisers and deadlines that a poster-only notice leaves out of its body. The generation prompt may cite `이미지 속 정보` to fill in such facts, prefers the body when the two disagree, and treats everything else in the image analysis as context only. Deadline extraction still ignores image analysis.
 
-[src/config/index.ts](./src/config/index.ts) defines Korean output (`outputLanguage: '한국어'`), the cultural heritage domain (`expertField: ['문화유산']`), brand name, `subscribePageUrl`, LLM `maxRetries: 5`, chain `stopAfterAttempt: 3`, and generation `temperature: 0.3`. Publication settings are `minimumArticleCountForIssue: 5` and `priorityArticleScoreThreshold: 8`; the core engine evaluates them. In the locked core 3.2.1 implementation, the count check skips **5 or fewer** candidates unless at least one has importance score >= 8. An empty candidate list is always skipped.
+[src/config/index.ts](./src/config/index.ts) defines Korean output (`outputLanguage: '한국어'`), the cultural heritage domain (`expertField: ['문화유산']`), brand name, `subscribePageUrl`, LLM `maxRetries: 5`, chain `stopAfterAttempt: 3`, and generation `temperature: 0.3`. Publication settings are `minimumArticleCountForIssue: 5` and `priorityArticleScoreThreshold: 8`; the core engine evaluates them. In the locked core 3.2.5 implementation, the count check skips **5 or fewer** candidates unless at least one has importance score >= 8. An empty candidate list is always skipped.
 
 ## Crawling targets and parsers
 
@@ -382,7 +394,7 @@ const groups = getSourceList(); // [{ id, name, sources: [{ id, name, url }] }]
 
 ## Email templates
 
-[src/templates/](./src/templates/) contains the responsive newsletter template, welcome email template, and shared logos, introduction, sanitization, and footer components. Templates include light/dark mode styles and heripo/KRAS variants. Markdown sections are converted with `safe-markdown2html`; welcome email names are sanitized with DOMPurify and CSS is inlined with `juice`.
+[src/templates/](./src/templates/) contains the responsive newsletter template, welcome email template, and shared logos, introduction, sanitization, and footer components. Templates include light/dark mode styles and heripo/KRAS variants. Markdown sections are converted with `safe-markdown2html`, which since 1.0.23 removes `<style>` elements, `style` attributes and form controls from the rendered Markdown and adds `rel="noopener noreferrer"` to links. This also applies to the Markdown you pass in template options such as `krasNewsMarkdown`, so style those sections through the template rather than inline HTML; welcome email names are sanitized with DOMPurify and CSS is inlined with `juice`.
 
 `NewsletterTemplateOptions` supports:
 

@@ -66,10 +66,10 @@ Powered by LLM Newsletter Kit
 ## 설치
 
 ```bash
-npm install @heripo/research-radar '@llm-newsletter-kit/core@~3.2.0'
+npm install @heripo/research-radar '@llm-newsletter-kit/core@~3.2.5'
 ```
 
-**요구사항**: Node.js 24.x에서는 24.22.1 이상, 또는 Node.js 26.12.1 이상과 ESM 애플리케이션이 필요합니다. Node.js 25는 지원하지 않습니다. 패키지는 `dist/index.js`, TypeScript 선언 파일(`dist/index.d.ts`), JavaScript 소스맵을 제공합니다. Core 엔진은 peer dependency이며 현재 지원 범위는 `~3.2.0`입니다. `analyzeImagesOptions.customFetch`를 쓰는 바이트 기반 이미지 분석과 정수 중요도 점수를 위해 core 3.2.0이 필요합니다. Radar가 의존하는 최근 제목 중복 방지, 원문 근거 기반 마감일 추출, 크롤링 타임아웃 재시도 처리, 생성 자가검증 재시도 상한은 3.1.1부터 포함됐습니다.
+**요구사항**: Node.js 24.x에서는 24.22.1 이상, 또는 Node.js 26.12.1 이상과 ESM 애플리케이션이 필요합니다. Node.js 25는 지원하지 않습니다. 패키지는 `dist/index.js`, TypeScript 선언 파일(`dist/index.d.ts`), JavaScript 소스맵을 제공합니다. Core 엔진은 peer dependency이며 현재 지원 범위는 `~3.2.5`입니다. 생성된 뉴스레터 본문은 Radar가 자체 섹션을 덧붙이기 전에 core가 HTML로 변환하는데, `safe-markdown2html` 1.0.23을 요구하는 첫 core가 3.2.5입니다. 그보다 오래된 core에서는 Radar가 1.0.23을 요구해도 기존 잠금 파일에 그 본문용 이전 렌더러가 남을 수 있어 core 3.2.5가 필요합니다. `analyzeImagesOptions.customFetch`를 쓰는 바이트 기반 이미지 분석과 정수 중요도 점수는 core 3.2.0부터 제공됩니다. Radar가 의존하는 최근 제목 중복 방지, 원문 근거 기반 마감일 추출, 크롤링 타임아웃 재시도 처리, 생성 자가검증 재시도 상한은 3.1.1부터 포함됐습니다.
 
 기사 분석에는 OpenAI API 키가 필요합니다. 콘텐츠 생성에는 선택한 프로바이더(OpenAI / Anthropic / Google)의 키가 필요하며, OpenAI를 선택하면 같은 키를 사용할 수 있습니다. 라이브러리에 키를 명시적으로 전달하므로 환경변수 로딩은 애플리케이션에서 처리하세요.
 
@@ -87,7 +87,19 @@ npm 애플리케이션에서는 다음 설정을 **애플리케이션 루트의 
 }
 ```
 
-`npm install` 실행 후 `npm ls undici`와 `npm audit`으로 확인하고 애플리케이션의 갱신된 잠금 파일을 커밋하세요. 애플리케이션이 undici 7.x를 직접 의존성으로 선언했다면 해당 범위도 `^7.30.0`으로 올리세요. 이 저장소의 audit 통과는 소비자의 의존성 트리에 대한 보안 보장이 아닙니다.
+Cheerio와 `juice`(이 패키지와 core가 직접 사용)도 `cheerio-select`를 거쳐 `css-what`에 닿습니다. 최신 `cheerio-select`(2.1.0)는 여전히 `css-what` 6을 요구하며, 6.x에는 [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4), [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942), [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff)의 수정이 없습니다. 이 저장소는 override로 해결하지만 그 override 역시 소비자 설치에는 적용되지 않습니다. `cheerio-select`가 `css-what` 8.1 이상을 허용할 때까지 같은 루트 `overrides`에 추가하세요.
+
+```json
+{
+  "overrides": {
+    "css-what": "^8.1.0"
+  }
+}
+```
+
+`cheerio-select`와 `css-select`가 쓰는 8.x API는 바뀌지 않았고, 이 저장소의 테스트와 빌드도 이 버전으로 실행합니다.
+
+`npm install` 실행 후 `npm ls undici css-what`과 `npm audit`으로 확인하고 애플리케이션의 갱신된 잠금 파일을 커밋하세요. 애플리케이션이 undici 7.x를 직접 의존성으로 선언했다면 해당 범위도 `^7.30.0`으로 올리세요. 이 저장소의 audit 통과는 소비자의 의존성 트리에 대한 보안 보장이 아닙니다.
 
 ## 빠른 시작
 
@@ -150,8 +162,8 @@ export async function runNewsletter(repositories: {
 
 ### 최근 제목과 원문 마감 추출
 
-이 API는 배포된 core 3.2.1 패키지를 사용합니다. 피어 의존성 범위는
-`~3.2.0`이며 `npm ci`로 로컬 core 연결 없이 잠금 파일의 패키지를 설치합니다.
+이 API는 배포된 core 3.2.5 패키지를 사용합니다. 피어 의존성 범위는
+`~3.2.5`이며 `npm ci`로 로컬 core 연결 없이 잠금 파일의 패키지를 설치합니다.
 
 - 선택적 `NewsletterRepository.findRecentPublishedTitles({ fromInclusive, toExclusive })`를
   구현하면 제목 중복 방지를 켭니다. Radar는 발행일 직전 7일의 날짜 범위를
@@ -325,7 +337,7 @@ Anthropic·Google로 뉴스레터를 생성하는 기존 `contentGeneration: { p
 
 core 3.2는 기사 이미지를 직접 내려받아 URL 대신 바이트로 보내며, 공개 주소가 아니면 요청하지 않습니다. 애플리케이션이 `customFetch`를 주면 이미지를 robots.txt 게이트를 씌운 그 fetch로 내려받으므로, 게시판에 필요한 프록시나 TLS 우회가 이미지에도 적용됩니다. 이 게이트의 robots.txt 조회는 다른 호스트로의 리다이렉트를 따라가지 않습니다. core가 그 fetch를 부르기 전에 이미지 URL과 리다이렉트마다 주소를 검사하지만, 연결 시점의 주소 검사(DNS 재바인딩 방어)는 애플리케이션 fetch의 몫입니다. `customFetch`가 없으면 연결 시점에 주소를 검사하는 core 자체 다운로드를 쓰며, 이때 이미지에는 robots.txt를 적용하지 않습니다. 분석 프롬프트는 레이블을 붙인 두 문단을 요구합니다. `시각 맥락`은 이미지에 보이는 것을 설명하고, `이미지 속 정보`는 이미지에서 또렷하게 읽은 글자 — 포스터만 올리고 본문은 비워 둔 공지에서 빠지는 행사명·일시·장소·주최·마감 — 를 담습니다. 생성 프롬프트는 이런 사실을 보충할 때 `이미지 속 정보`를 인용할 수 있고, 본문과 다르면 본문을 따르며, 이미지 분석의 나머지는 맥락으로만 씁니다. 마감 추출은 여전히 이미지 분석을 쓰지 않습니다.
 
-[src/config/index.ts](./src/config/index.ts)에는 한국어 출력(`outputLanguage: '한국어'`), 문화유산 분야(`expertField: ['문화유산']`), 브랜드명, `subscribePageUrl`, LLM `maxRetries: 5`, 체인 `stopAfterAttempt: 3`, 생성 `temperature: 0.3`이 정의되어 있습니다. 발행 설정은 `minimumArticleCountForIssue: 5`, `priorityArticleScoreThreshold: 8`이며 core 엔진에서 판정합니다. 잠금 파일의 core 3.2.1 구현은 중요도 8 이상 기사가 없을 때 후보가 **5개 이하이면 생략**합니다. 후보가 없으면 항상 생략합니다.
+[src/config/index.ts](./src/config/index.ts)에는 한국어 출력(`outputLanguage: '한국어'`), 문화유산 분야(`expertField: ['문화유산']`), 브랜드명, `subscribePageUrl`, LLM `maxRetries: 5`, 체인 `stopAfterAttempt: 3`, 생성 `temperature: 0.3`이 정의되어 있습니다. 발행 설정은 `minimumArticleCountForIssue: 5`, `priorityArticleScoreThreshold: 8`이며 core 엔진에서 판정합니다. 잠금 파일의 core 3.2.5 구현은 중요도 8 이상 기사가 없을 때 후보가 **5개 이하이면 생략**합니다. 후보가 없으면 항상 생략합니다.
 
 ## 크롤링 대상과 파서
 
@@ -368,7 +380,7 @@ const groups = getSourceList(); // [{ id, name, sources: [{ id, name, url }] }]
 
 ## 이메일 템플릿
 
-[src/templates/](./src/templates/)에는 반응형 뉴스레터, 웰컴 이메일, 공통 로고·소개·텍스트 정화·푸터 컴포넌트가 있습니다. 라이트/다크 모드 스타일과 heripo/KRAS 변형을 제공합니다. Markdown 섹션은 `safe-markdown2html`로 변환하고, 웰컴 이메일의 이름은 DOMPurify로 정화하며 CSS는 `juice`로 인라인 처리합니다.
+[src/templates/](./src/templates/)에는 반응형 뉴스레터, 웰컴 이메일, 공통 로고·소개·텍스트 정화·푸터 컴포넌트가 있습니다. 라이트/다크 모드 스타일과 heripo/KRAS 변형을 제공합니다. Markdown 섹션은 `safe-markdown2html`로 변환합니다. 1.0.23부터 변환 결과에서 `<style>` 요소, `style` 속성, 폼 요소를 제거하고 링크에 `rel="noopener noreferrer"`를 추가하며, `krasNewsMarkdown` 같은 템플릿 옵션으로 넘기는 Markdown에도 적용되므로 해당 섹션의 스타일은 인라인 HTML이 아닌 템플릿에서 지정하세요. 또한 웰컴 이메일의 이름은 DOMPurify로 정화하며 CSS는 `juice`로 인라인 처리합니다.
 
 `NewsletterTemplateOptions` 옵션은 다음과 같습니다.
 

@@ -55,15 +55,15 @@
     "dompurify": "^3.5.0",
     "jsdom": "^31.0.1",
     "juice": "^12.2.6",
-    "safe-markdown2html": "^1.0.22",
+    "safe-markdown2html": "^1.0.23",
     "turndown": "^7.2.5"
   },
   "peerDependencies": {
-    "@llm-newsletter-kit/core": "~3.2.0"
+    "@llm-newsletter-kit/core": "~3.2.5"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
-    "@llm-newsletter-kit/core": "^3.2.4",
+    "@llm-newsletter-kit/core": "^3.2.5",
     "@oxc-node/core": "^1.0.3",
     "@trivago/prettier-plugin-sort-imports": "^6.0.3",
     "@types/express": "^5.0.6",
@@ -115,7 +115,6 @@
   "overrides": {
     "body-parser": "^2.4.0",
     "postcss": "^8.5.23",
-    "minimatch": "^11.0.8",
-    "glob": "^14.0.3"
+    "css-what": "^8.1.0"
   }
 }
