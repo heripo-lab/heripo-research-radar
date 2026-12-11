@@ -88,7 +88,19 @@ For npm applications, merge the following into the **application's root `package
 }
 ```
 
-Run `npm install`, inspect `npm ls undici`, and run `npm audit`, then commit the application's updated lockfile. If your application directly depends on undici 7.x, update that direct dependency to `^7.30.0` as well. A clean audit of this repository does not certify a consumer's dependency graph.
+Cheerio and `juice` (used directly by this package and by core) also reach `css-what` through `cheerio-select`, and the latest `cheerio-select` (2.1.0) still requires `css-what` 6, which has no fix for [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4), [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942), and [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff). This repository overrides it, but that override does not reach your install either. Add it to the same root `overrides` until `cheerio-select` accepts `css-what` 8.1 or later:
+
+```json
+{
+  "overrides": {
+    "css-what": "^8.1.0"
+  }
+}
+```
+
+The 8.x API that `cheerio-select` and `css-select` use is unchanged, and this repository's tests and builds run with it.
+
+Run `npm install`, inspect `npm ls undici css-what`, and run `npm audit`, then commit the application's updated lockfile. If your application directly depends on undici 7.x, update that direct dependency to `^7.30.0` as well. A clean audit of this repository does not certify a consumer's dependency graph.
 
 ## Quick Start
 

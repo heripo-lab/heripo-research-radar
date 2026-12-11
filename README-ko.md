@@ -87,7 +87,19 @@ npm 애플리케이션에서는 다음 설정을 **애플리케이션 루트의 
 }
 ```
 
-`npm install` 실행 후 `npm ls undici`와 `npm audit`으로 확인하고 애플리케이션의 갱신된 잠금 파일을 커밋하세요. 애플리케이션이 undici 7.x를 직접 의존성으로 선언했다면 해당 범위도 `^7.30.0`으로 올리세요. 이 저장소의 audit 통과는 소비자의 의존성 트리에 대한 보안 보장이 아닙니다.
+Cheerio와 `juice`(이 패키지와 core가 직접 사용)도 `cheerio-select`를 거쳐 `css-what`에 닿습니다. 최신 `cheerio-select`(2.1.0)는 여전히 `css-what` 6을 요구하며, 6.x에는 [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4), [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942), [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff)의 수정이 없습니다. 이 저장소는 override로 해결하지만 그 override 역시 소비자 설치에는 적용되지 않습니다. `cheerio-select`가 `css-what` 8.1 이상을 허용할 때까지 같은 루트 `overrides`에 추가하세요.
+
+```json
+{
+  "overrides": {
+    "css-what": "^8.1.0"
+  }
+}
+```
+
+`cheerio-select`와 `css-select`가 쓰는 8.x API는 바뀌지 않았고, 이 저장소의 테스트와 빌드도 이 버전으로 실행합니다.
+
+`npm install` 실행 후 `npm ls undici css-what`과 `npm audit`으로 확인하고 애플리케이션의 갱신된 잠금 파일을 커밋하세요. 애플리케이션이 undici 7.x를 직접 의존성으로 선언했다면 해당 범위도 `^7.30.0`으로 올리세요. 이 저장소의 audit 통과는 소비자의 의존성 트리에 대한 보안 보장이 아닙니다.
 
 ## 빠른 시작
 
