@@ -34,7 +34,7 @@ export type RobotsAwareFetchOptions = {
   /** Timeout for fetching robots.txt itself. @default 10000 */
   timeoutMs?: number;
   /**
-   * Origins exempted from the check, e.g. `http://www.yngogo.or.kr`.
+   * Origins exempted from the check, e.g. `https://www.yngogo.or.kr`.
    *
    * These are deliberate overrides of a site's stated policy, so keep the list
    * short, record why each entry is there, and revisit it when a site's

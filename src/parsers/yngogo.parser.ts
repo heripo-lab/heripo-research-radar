@@ -10,10 +10,14 @@ import TurndownService from 'turndown';
 
 import { cleanUrl, getDate } from './utils';
 
-const LIST_API_URL =
-  'http://www.yngogo.or.kr/module/ntt/unity/selectNttListAjax.ink';
-const DETAIL_API_URL =
-  'http://www.yngogo.or.kr/module/ntt/unity/selectNttDetailAjax.ink';
+// The site moved to HTTPS and answers http:// with 301. fetch follows a 301 on
+// a POST as a body-less GET, which returns a page without the board table, so
+// the API must be called on https:// directly.
+const API_BASE_URL = 'https://www.yngogo.or.kr';
+const LIST_API_URL = `${API_BASE_URL}/module/ntt/unity/selectNttListAjax.ink`;
+const DETAIL_API_URL = `${API_BASE_URL}/module/ntt/unity/selectNttDetailAjax.ink`;
+// Public detail URLs stay on http://: they are the stored article URLs that
+// deduplication matches exactly, and a GET to them still redirects to https.
 const BASE_URL = 'http://www.yngogo.or.kr';
 
 // User-Agent list used by real browsers
