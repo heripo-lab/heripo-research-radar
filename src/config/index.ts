@@ -67,14 +67,16 @@ export const maximumImportanceScoreByDomain: Record<string, number> = {
  * Each entry deliberately overrides what the site publishes, so it needs a
  * reason and should be revisited when that site's robots.txt changes.
  *
- * - `http://www.yngogo.or.kr` (영남고고학회): its board is rendered from
+ * - `https://www.yngogo.or.kr` (영남고고학회): its board is rendered from
  *   `/module/ntt/unity/selectNttListAjax.ink`, and robots.txt carries a blanket
  *   `Disallow: /module`. The rule reads as protecting an internal path rather
  *   than the public board it happens to serve, and there is no other route to
  *   the listing, so the society's boards are collected under this exemption.
+ *   The site now redirects http:// to https://, where the API is called; the
+ *   http:// board pages are not under `/module` and need no exemption.
  */
 export const robotsExemptOrigins: readonly string[] = [
-  'http://www.yngogo.or.kr',
+  'https://www.yngogo.or.kr',
   // data.go.kr open APIs. robots.txt governs crawlers reading a site's
   // documents; these are authorised API calls made with a registered service
   // key, and the terms that bind them are the service's own. The host does not

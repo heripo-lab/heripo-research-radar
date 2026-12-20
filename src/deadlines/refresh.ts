@@ -11,6 +11,7 @@ import { ALIO_LIST_URL } from '../parsers/alio.parser';
 import { buildG2bDetailUrl } from '../parsers/g2b.parser';
 import { G2B_LIST_URL } from '../parsers/g2b.parser';
 import { GOJOBS_LIST_URL } from '../parsers/gojobs.parser';
+import { YNGOGO_ORIGIN, YNGOGO_PUBLIC_ORIGIN } from '../parsers/yngogo.parser';
 import {
   type ResearchRadarDeadlineExtractionConfig,
   extractResearchRadarDeadlines,
@@ -72,6 +73,24 @@ export type ResearchRadarDeadlineRefreshConfig =
         includeEvents?: boolean;
       };
     };
+
+/**
+ * Board origins whose sites moved to https while stored article and board URLs
+ * kept their http form for deduplication. Refresh refuses redirects, so these
+ * requests are sent to the https origin directly instead of following the 301.
+ * Only the listed origin pair is upgraded; every other origin is still checked
+ * against the board as-is.
+ */
+const HTTPS_UPGRADED_ORIGINS: ReadonlyMap<string, string> = new Map([
+  [YNGOGO_PUBLIC_ORIGIN, YNGOGO_ORIGIN],
+]);
+const upgradeOrigin = (url: URL): URL => {
+  const upgraded = HTTPS_UPGRADED_ORIGINS.get(url.origin);
+  if (!upgraded) return url;
+  const next = new URL(url.href);
+  next.protocol = new URL(upgraded).protocol;
+  return next;
+};
 
 const failure = (reason: DeadlineVerificationFailure): UnverifiedSource => ({
   status: 'unverified',
@@ -173,18 +192,20 @@ export async function fetchResearchRadarDeadlineSource({
   );
   let currentTitle = '';
   let latestUrl: UrlString = source.url;
+  const boardOrigin = upgradeOrigin(board).origin;
   const boundedFetch: typeof fetch = async (input, init) => {
-    const requested = new URL(
+    const original = new URL(
       typeof input === 'string'
         ? input
         : input instanceof URL
           ? input.href
           : input.url,
     );
+    const requested = upgradeOrigin(original);
     if (
       requested.username ||
       requested.password ||
-      (requested.origin !== board.origin &&
+      (requested.origin !== boardOrigin &&
         requested.origin !== 'https://apis.data.go.kr')
     ) {
       throw new Error('Unexpected source origin');
@@ -192,7 +213,13 @@ export async function fetchResearchRadarDeadlineSource({
     controller.signal.throwIfAborted();
     const inherited =
       init?.signal ?? (input instanceof Request ? input.signal : undefined);
-    const response = await customFetch(input, {
+    const target =
+      requested === original
+        ? input
+        : input instanceof Request
+          ? new Request(requested.href, input)
+          : requested.href;
+    const response = await customFetch(target, {
       ...init,
       redirect: 'error',
       cache: 'no-store',
