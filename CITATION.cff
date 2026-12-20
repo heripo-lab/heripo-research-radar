@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software in research, please cite it using the metadata from this file."
+type: software
+title: "heripo research radar: TypeScript Library for Generating Korean Cultural Heritage Newsletters with LLMs"
+abstract: "heripo research radar is a TypeScript library built on LLM Newsletter Kit that crawls Korean cultural heritage sources, analyzes and scores articles with LLMs, and generates research newsletters."
+authors:
+  - family-names: Kim
+    given-names: Hongyeon
+    affiliation: heripo lab
+repository-code: "https://github.com/heripo-lab/heripo-research-radar"
+url: "https://github.com/heripo-lab/heripo-research-radar"
+license: Apache-2.0
+keywords:
+  - archaeology
+  - cultural heritage
+  - newsletter
+  - web crawling
+  - llm
+  - research monitoring
+  - digital humanities

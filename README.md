@@ -50,19 +50,9 @@ Powered by LLM Newsletter Kit
 
 We recommend adding this notice to your newsletter template footer or service documentation. This attribution helps support the project and its continued development.
 
-### BibTeX Citation
+### Academic Citation
 
-For academic publications:
-
-```bibtex
-@software{heripo research radar,
-  author = {Kim, Hongyeon},
-  title = {heripo research radar},
-  year = {2025},
-  url = {https://github.com/heripo-lab/heripo-research-radar},
-  note = {Apache License 2.0}
-}
-```
+For academic papers or research documents, cite this project using the metadata in [`CITATION.cff`](./CITATION.cff) at the repository root. The "Cite this repository" menu in the About sidebar of the GitHub repository page provides it in APA and BibTeX formats.
 
 ## Installation
 

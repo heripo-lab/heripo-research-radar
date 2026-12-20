@@ -49,19 +49,9 @@ Powered by LLM Newsletter Kit
 
 뉴스레터 템플릿 푸터나 서비스 문서에 이 문구를 추가해 주시면 프로젝트의 지속적인 개발에 도움이 됩니다.
 
-### BibTeX 인용
+### 학술 인용
 
-학술 논문에서 인용하시는 경우:
-
-```bibtex
-@software{heripo research radar,
-  author = {Kim, Hongyeon},
-  title = {heripo research radar},
-  year = {2025},
-  url = {https://github.com/heripo-lab/heripo-research-radar},
-  note = {Apache License 2.0}
-}
-```
+학술 논문이나 연구 문서에서는 저장소 루트의 [`CITATION.cff`](./CITATION.cff)에 있는 메타데이터로 이 프로젝트를 인용해 주세요. GitHub 저장소 페이지 About 사이드바의 "Cite this repository" 메뉴에서 APA·BibTeX 형식으로 복사할 수 있습니다.
 
 ## 설치
 
