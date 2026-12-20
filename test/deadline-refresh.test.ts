@@ -533,3 +533,50 @@ test('source refresh includes events and invalidates deadline-only caches on opt
   assert.equal(model.doGenerateCalls.length, 3);
   assert.deepEqual(enabled.deadlines[1], event); // Caller-owned cache remains intact.
 });
+
+test('영남고고학회 refresh sends its http source to https without following redirects', async () => {
+  const calls: string[] = [];
+  const customFetch: typeof fetch = async (input, init) => {
+    const url = String(input);
+    calls.push(url);
+    assert.equal(init?.redirect, 'error');
+    assert.ok(url.startsWith('https://www.yngogo.or.kr/'));
+    if (url.endsWith('/robots.txt'))
+      return new Response('User-agent: *\nDisallow: /module');
+    if (url.includes('/subList/'))
+      return new Response(
+        '<script>var url = "?pmode=detail&nttSeq=1005200821";</script>',
+      );
+    assert.equal(
+      url,
+      'https://www.yngogo.or.kr/module/ntt/unity/selectNttDetailAjax.ink',
+    );
+    assert.equal(init?.method, 'POST');
+    return new Response(
+      '<div class="conM_txt"><p>발표 신청 마감은 2026-11-20입니다.</p></div>',
+    );
+  };
+
+  const result = await fetchResearchRadarDeadlineSource({
+    source: {
+      title: '정기학술발표회 안내',
+      // Stored URLs keep http so deduplication still matches them.
+      targetUrl: 'http://www.yngogo.or.kr/subList/32000001120',
+      url: 'http://www.yngogo.or.kr/subList/32000001120?pmode=detail&nttSeq=1005200821&bbsSeq=32000001157&sitecntntsSeq=32000001711',
+    },
+    customFetch,
+  });
+
+  assert.equal(result.status, 'fetched');
+  if (result.status !== 'fetched') throw new Error('Expected fetched source');
+  assert.ok(result.article.detailContent.includes('2026-11-20'));
+  assert.equal(
+    result.article.url,
+    'http://www.yngogo.or.kr/subList/32000001120?pmode=detail&nttSeq=1005200821&bbsSeq=32000001157&sitecntntsSeq=32000001711',
+  );
+  assert.ok(
+    calls.includes(
+      'https://www.yngogo.or.kr/subList/32000001120?pmode=detail&nttSeq=1005200821&bbsSeq=32000001157&sitecntntsSeq=32000001711',
+    ),
+  );
+});
