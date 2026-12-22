@@ -90,7 +90,21 @@ Cheerio and `juice` (used directly by this package and by core) also reach `css-
 
 The 8.x API that `cheerio-select` and `css-select` use is unchanged, and this repository's tests and builds run with it.
 
-Run `npm install`, inspect `npm ls undici css-what`, and run `npm audit`, then commit the application's updated lockfile. If your application directly depends on undici 7.x, update that direct dependency to `^7.30.0` as well. A clean audit of this repository does not certify a consumer's dependency graph.
+Cheerio 1.2.0 (latest) also requires `parse5` 7, which has no fix for [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84): malformed Unicode in crawled content can make parsing throw. Add this override as well until a Cheerio release requires `parse5` 8.1.1 or later. If your root `overrides` already has a `cheerio` entry, merge into it:
+
+```json
+{
+  "overrides": {
+    "cheerio": {
+      "parse5": "^8.1.1"
+    }
+  }
+}
+```
+
+`parse5` 8 is ESM-only, which the Node.js versions this package supports can load from both ESM and CommonJS.
+
+Run `npm install`, inspect `npm ls undici css-what parse5`, and run `npm audit`, then commit the application's updated lockfile. If your application directly depends on undici 7.x, update that direct dependency to `^7.30.0` as well. A clean audit of this repository does not certify a consumer's dependency graph.
 
 ## Quick Start
 
