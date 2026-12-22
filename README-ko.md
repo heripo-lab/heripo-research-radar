@@ -89,7 +89,21 @@ Cheerio와 `juice`(이 패키지와 core가 직접 사용)도 `cheerio-select`�
 
 `cheerio-select`와 `css-select`가 쓰는 8.x API는 바뀌지 않았고, 이 저장소의 테스트와 빌드도 이 버전으로 실행합니다.
 
-`npm install` 실행 후 `npm ls undici css-what`과 `npm audit`으로 확인하고 애플리케이션의 갱신된 잠금 파일을 커밋하세요. 애플리케이션이 undici 7.x를 직접 의존성으로 선언했다면 해당 범위도 `^7.30.0`으로 올리세요. 이 저장소의 audit 통과는 소비자의 의존성 트리에 대한 보안 보장이 아닙니다.
+최신 Cheerio(1.2.0)는 `parse5` 7도 요구하며, 7.x에는 [GHSA-wp8c-jm64-5g84](https://github.com/advisories/GHSA-wp8c-jm64-5g84)의 수정이 없습니다. 크롤링한 내용에 잘못된 유니코드가 있으면 파싱 중 예외가 발생할 수 있습니다. Cheerio가 `parse5` 8.1.1 이상을 요구하는 버전을 배포할 때까지 다음 override도 추가하세요. 루트 `overrides`에 이미 `cheerio` 항목이 있다면 그 안에 병합하세요.
+
+```json
+{
+  "overrides": {
+    "cheerio": {
+      "parse5": "^8.1.1"
+    }
+  }
+}
+```
+
+`parse5` 8은 ESM 전용이며, 이 패키지가 지원하는 Node.js 버전에서는 ESM과 CommonJS 양쪽에서 불러올 수 있습니다.
+
+`npm install` 실행 후 `npm ls undici css-what parse5`와 `npm audit`으로 확인하고 애플리케이션의 갱신된 잠금 파일을 커밋하세요. 애플리케이션이 undici 7.x를 직접 의존성으로 선언했다면 해당 범위도 `^7.30.0`으로 올리세요. 이 저장소의 audit 통과는 소비자의 의존성 트리에 대한 보안 보장이 아닙니다.
 
 ## 빠른 시작
 
