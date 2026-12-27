@@ -103,7 +103,15 @@ Cheerio와 `juice`(이 패키지와 core가 직접 사용)도 `cheerio-select`�
 
 `parse5` 8은 ESM 전용이며, 이 패키지가 지원하는 Node.js 버전에서는 ESM과 CommonJS 양쪽에서 불러올 수 있습니다.
 
-`npm install` 실행 후 `npm ls undici css-what parse5`와 `npm audit`으로 확인하고 애플리케이션의 갱신된 잠금 파일을 커밋하세요. 애플리케이션이 undici 7.x를 직접 의존성으로 선언했다면 해당 범위도 `^7.30.0`으로 올리세요. 이 저장소의 audit 통과는 소비자의 의존성 트리에 대한 보안 보장이 아닙니다.
+`npm install` 실행 후 `npm ls undici css-what parse5`와 `npm audit`(아래에서 설명하는 `domutils` 취약점은 계속 보고됩니다)으로 확인하고 애플리케이션의 갱신된 잠금 파일을 커밋하세요. 애플리케이션이 undici 7.x를 직접 의존성으로 선언했다면 해당 범위도 `^7.30.0`으로 올리세요. 이 저장소의 audit 통과는 소비자의 의존성 트리에 대한 보안 보장이 아닙니다.
+
+#### 미해결: `domutils` 취약점
+
+`npm audit`은 `cheerio`, `cheerio-select`, `css-select`, `htmlparser2`가 쓰는 `domutils` 3을 계속 보고합니다. 심각도 high인 [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf), [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr)과 moderate인 [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w), [GHSA-f3vc-4w2g-4762](https://github.com/advisories/GHSA-f3vc-4w2g-4762), [GHSA-5pwf-qwq7-cwxj](https://github.com/advisories/GHSA-5pwf-qwq7-cwxj), [GHSA-pvqx-4ghw-x6gp](https://github.com/advisories/GHSA-pvqx-4ghw-x6gp)입니다. 수정은 `domutils` 4.1.0 이상에만 있고, 이를 허용하는 `cheerio`나 `cheerio-select`는 아직 배포되지 않았습니다. 이 저장소는 두 패키지가 모두 수정된 버전을 요구하는 릴리스를 낼 때까지 해결을 보류합니다.
+
+**`domutils`를 버전 4로 직접 override하지 마세요.** audit은 물론 타입 검사와 빌드도 통과하지만, 페이지를 파싱하거나 뉴스레터 CSS를 인라인할 때 Cheerio에서 `TypeError`가 발생합니다. `cheerio-select` 2.1.0과 `css-select` 5가 호출하는 `isTag`를 `domutils` 4가 더 이상 내보내지 않기 때문입니다.
+
+크롤링 파서는 Cheerio를 거쳐 취약한 검색·텍스트 함수에 닿을 수 있습니다. 다만 설정된 크롤링 대상이 매우 깊게 중첩되었거나 노드가 매우 많은 HTML을 보낼 때만 해당합니다. 그런 페이지는 실행을 느리게 할 수 있고, 상세 파서에서 예외가 나면 해당 기사만 건너뜁니다. GHSA-67qx-9g9r-35qr의 피드 함수는 사용하지 않습니다. 더 일찍 해결해야 한다면 [core README](https://github.com/heripo-lab/llm-newsletter-kit-core#domutils-advisories)에 애플리케이션용 소형 로컬 모듈을 만드는 방법이 있으며, 이 저장소의 테스트도 그 모듈로 통과합니다.
 
 ## 빠른 시작
 
@@ -166,7 +174,7 @@ export async function runNewsletter(repositories: {
 
 ### 최근 제목과 원문 마감 추출
 
-이 API는 배포된 core 3.2.6 패키지를 사용합니다. 피어 의존성 범위는
+이 API는 배포된 core 3.2.8 패키지를 사용합니다. 피어 의존성 범위는
 `~3.2.5`이며 `npm ci`로 로컬 core 연결 없이 잠금 파일의 패키지를 설치합니다.
 
 - 선택적 `NewsletterRepository.findRecentPublishedTitles({ fromInclusive, toExclusive })`를
@@ -341,7 +349,7 @@ Anthropic·Google로 뉴스레터를 생성하는 기존 `contentGeneration: { p
 
 core 3.2는 기사 이미지를 직접 내려받아 URL 대신 바이트로 보내며, 공개 주소가 아니면 요청하지 않습니다. 애플리케이션이 `customFetch`를 주면 이미지를 robots.txt 게이트를 씌운 그 fetch로 내려받으므로, 게시판에 필요한 프록시나 TLS 우회가 이미지에도 적용됩니다. 이 게이트의 robots.txt 조회는 다른 호스트로의 리다이렉트를 따라가지 않습니다. core가 그 fetch를 부르기 전에 이미지 URL과 리다이렉트마다 주소를 검사하지만, 연결 시점의 주소 검사(DNS 재바인딩 방어)는 애플리케이션 fetch의 몫입니다. `customFetch`가 없으면 연결 시점에 주소를 검사하는 core 자체 다운로드를 쓰며, 이때 이미지에는 robots.txt를 적용하지 않습니다. 분석 프롬프트는 레이블을 붙인 두 문단을 요구합니다. `시각 맥락`은 이미지에 보이는 것을 설명하고, `이미지 속 정보`는 이미지에서 또렷하게 읽은 글자 — 포스터만 올리고 본문은 비워 둔 공지에서 빠지는 행사명·일시·장소·주최·마감 — 를 담습니다. 생성 프롬프트는 이런 사실을 보충할 때 `이미지 속 정보`를 인용할 수 있고, 본문과 다르면 본문을 따르며, 이미지 분석의 나머지는 맥락으로만 씁니다. 마감 추출은 여전히 이미지 분석을 쓰지 않습니다.
 
-[src/config/index.ts](./src/config/index.ts)에는 한국어 출력(`outputLanguage: '한국어'`), 문화유산 분야(`expertField: ['문화유산']`), 브랜드명, `subscribePageUrl`, LLM `maxRetries: 5`, 체인 `stopAfterAttempt: 3`, 생성 `temperature: 0.3`이 정의되어 있습니다. 발행 설정은 `minimumArticleCountForIssue: 5`, `priorityArticleScoreThreshold: 8`이며 core 엔진에서 판정합니다. 잠금 파일의 core 3.2.6 구현은 중요도 8 이상 기사가 없을 때 후보가 **5개 이하이면 생략**합니다. 후보가 없으면 항상 생략합니다.
+[src/config/index.ts](./src/config/index.ts)에는 한국어 출력(`outputLanguage: '한국어'`), 문화유산 분야(`expertField: ['문화유산']`), 브랜드명, `subscribePageUrl`, LLM `maxRetries: 5`, 체인 `stopAfterAttempt: 3`, 생성 `temperature: 0.3`이 정의되어 있습니다. 발행 설정은 `minimumArticleCountForIssue: 5`, `priorityArticleScoreThreshold: 8`이며 core 엔진에서 판정합니다. 잠금 파일의 core 3.2.8 구현은 중요도 8 이상 기사가 없을 때 후보가 **5개 이하이면 생략**합니다. 후보가 없으면 항상 생략합니다.
 
 ## 크롤링 대상과 파서
 
