@@ -107,7 +107,7 @@ Cheerio와 `juice`(이 패키지와 core가 직접 사용)도 `cheerio-select`�
 
 #### 미해결: `domutils` 취약점
 
-`npm audit`은 `cheerio`, `cheerio-select`, `css-select`, `htmlparser2`가 쓰는 `domutils` 3을 계속 보고합니다. 심각도 high인 [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf), [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr)과 moderate인 [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w), [GHSA-f3vc-4w2g-4762](https://github.com/advisories/GHSA-f3vc-4w2g-4762), [GHSA-5pwf-qwq7-cwxj](https://github.com/advisories/GHSA-5pwf-qwq7-cwxj), [GHSA-pvqx-4ghw-x6gp](https://github.com/advisories/GHSA-pvqx-4ghw-x6gp)입니다. 수정은 `domutils` 4.1.0 이상에만 있고, 이를 허용하는 `cheerio`나 `cheerio-select`는 아직 배포되지 않았습니다. 이 저장소는 두 패키지가 모두 수정된 버전을 요구하는 릴리스를 낼 때까지 해결을 보류합니다.
+`npm audit`은 `cheerio`, `cheerio-select`, `css-select`, `htmlparser2`가 쓰는 `domutils` 3을 계속 보고합니다. 심각도 high인 [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf), [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr)과 moderate인 [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w), [GHSA-f3vc-4w2g-4762](https://github.com/advisories/GHSA-f3vc-4w2g-4762), [GHSA-5pwf-qwq7-cwxj](https://github.com/advisories/GHSA-5pwf-qwq7-cwxj), [GHSA-pvqx-4ghw-x6gp](https://github.com/advisories/GHSA-pvqx-4ghw-x6gp)입니다. 수정은 `domutils` 4.1.0 이상에만 있고, 이를 허용하는 `cheerio`나 `cheerio-select`는 아직 배포되지 않았습니다. 이 저장소는 두 패키지가 모두 수정된 버전을 요구하는 릴리스를 내고, `cheerio`를 정확히 1.2.0으로 고정한 `juice`도 새 `cheerio`를 쓰는 릴리스를 낼 때까지 해결을 보류합니다.
 
 **`domutils`를 버전 4로 직접 override하지 마세요.** audit은 물론 타입 검사와 빌드도 통과하지만, 페이지를 파싱하거나 뉴스레터 CSS를 인라인할 때 Cheerio에서 `TypeError`가 발생합니다. `cheerio-select` 2.1.0과 `css-select` 5가 호출하는 `isTag`를 `domutils` 4가 더 이상 내보내지 않기 때문입니다.
 
@@ -516,11 +516,11 @@ npm run health-check -- --skip-khs-excavation  # 국가유산청 발굴조사 �
 
 공공정보 API(알리오·나라일터·나라장터)는 `PUBLIC_DATA_API_KEY`를 포함해 목록 엔드포인트에 `numOfRows=1`로 직접 요청하고 HTTP 200 응답 여부만 확인합니다. 나라장터는 용역·공사 엔드포인트를 각각 확인합니다. 응답 본문·결과 코드·목록·상세 내용은 검증하지 않으며, 키가 없으면 세 타겟을 건너뜁니다.
 
-정확한 ID 또는 이름으로 제외하려면 `--skip-target=<id-or-name>` 또는 `--skip-target <id-or-name>`을 반복해서 사용하세요. `npm run health-check -- --help`로 크롤링 없이 옵션을 볼 수 있습니다. 대상별 첫 항목을 검사하는 실제 사이트 스모크 체크이며 전체 기사 검증이나 LLM 분석을 수행하지는 않습니다. 검사 대상 중 하나라도 실패하면 종료 코드 1을 반환합니다.
+정확한 ID 또는 이름으로 제외하려면 `--skip-target=<id-or-name>` 또는 `--skip-target <id-or-name>`을 반복해서 사용하세요. `npm run health-check -- --help`로 크롤링 없이 옵션을 볼 수 있습니다. 대상별로 항목 하나(보통 첫 항목)를 검사하는 실제 사이트 스모크 체크이며 전체 기사 검증이나 LLM 분석을 수행하지는 않습니다. 검사 대상 중 하나라도 실패하면 종료 코드 1을 반환합니다.
 
 **출력**: 콘솔 테이블 요약 + CI 연동을 위한 compact 텍스트 서머리
 
-**CI**: [.github/workflows/parser-health-check.yml](./.github/workflows/parser-health-check.yml)은 매일 UTC 08:00(KST 17:00) 또는 수동으로 실행되며, `org-linux` 러너와 30분 작업 제한을 사용합니다. 국가유산청 발굴조사 보고서·현장공개 2개를 제외합니다. 크롤링 타겟의 헬스체크는 운영과 동일하게 robots.txt 게이트와 학회 게시판 상세 어댑터를 조합하므로, 거부되는 게시판은 실패가 아니라 건너뜀으로 보고됩니다. 현재 설정에서는 17개 건너뜀(실제 게시판이 없는 학술지 권호 주입 타깃 포함), 53개 검사입니다. 상세 검사는 목록의 최대 3개 항목까지 시도하므로, 맨 위 글 하나가 읽히지 않아도 타깃이 실패하지 않습니다. Slack 알림에는 `SLACK_BOT_TOKEN` secret과 `SLACK_ALERT_DEV_CHANNEL` 저장소 변수가 필요합니다. 포크에서 그대로 실행하려면 같은 러너 및 알림 구성이 필요합니다. CLI는 관련 환경변수가 있으면 GitHub Actions 출력과 작업 요약도 기록합니다.
+**CI**: [.github/workflows/parser-health-check.yml](./.github/workflows/parser-health-check.yml)은 매일 UTC 08:00(KST 17:00) 또는 수동으로 실행되며, `org-linux` 러너와 30분 작업 제한을 사용합니다. 국가유산청 발굴조사 보고서·현장공개 2개를 제외합니다. 크롤링 타겟의 헬스체크는 운영과 동일하게 robots.txt 게이트와 학회 게시판 상세 어댑터를 조합하므로, 거부되는 게시판은 실패가 아니라 건너뜀으로 보고됩니다. 현재 설정에서는 17개 건너뜀(실제 게시판이 없는 학술지 권호 주입 타깃 포함), 53개 검사입니다. 상세 검사는 목록의 최대 3개 항목까지 시도하므로, 맨 위 글이 읽히지 않거나 본문 없이 첨부파일만 있어도 타깃이 실패하지 않습니다. 세 항목 모두 본문 없이 첨부파일만 있으면 파서 고장과 구분할 수 없으므로 실패로 처리합니다. Slack 알림에는 `SLACK_BOT_TOKEN` secret과 `SLACK_ALERT_DEV_CHANNEL` 저장소 변수가 필요합니다. 포크에서 그대로 실행하려면 같은 러너 및 알림 구성이 필요합니다. CLI는 관련 환경변수가 있으면 GitHub Actions 출력과 작업 요약도 기록합니다.
 
 ## 🤝 기여하기
 
