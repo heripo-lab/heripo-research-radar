@@ -12,8 +12,8 @@ import { createSocietyBoardFetch } from '~/parsers/society-board.parser';
 
 /**
  * How many list items to try before giving up on the detail check. A board's
- * newest post is occasionally unreadable (members-only, withdrawn) for reasons
- * unrelated to the parser.
+ * newest post is occasionally unreadable (members-only, withdrawn) or published
+ * as an attachment with no body, for reasons unrelated to the parser.
  */
 const DETAIL_CHECK_ATTEMPTS = 3;
 
@@ -195,7 +195,7 @@ interface TargetCheckResult {
   detailUrl: string;
   /** 1-based position of the list item the detail check used. */
   detailItemIndex: number;
-  /** Items skipped before one could be fetched, with the reason for each. */
+  /** Items skipped before one could be checked, with the reason for each. */
   detailSkipped: string[];
   detailContentLength: number;
   detailErrors: string[];
@@ -326,6 +326,11 @@ async function checkTarget(
       // drops them, but other boards give no such signal. Fall through to the
       // next few items so one such post at the top does not fail the target
       // every day.
+      //
+      // An attachment-only post is passed over the same way: 국립중앙박물관
+      // publishes 합격자 공고 with an empty body and the text in an .hwpx. If
+      // every candidate is like that the check still fails, because a broken
+      // body selector looks exactly the same.
       const candidates = items
         .filter((item) => item.detailUrl?.startsWith('http'))
         .slice(0, DETAIL_CHECK_ATTEMPTS);
@@ -335,6 +340,15 @@ async function checkTarget(
           try {
             const detailHtml = await fetchHtml(item.detailUrl);
             const detail = await target.parseDetail(detailHtml);
+
+            const isAttachmentOnly =
+              !detail.detailContent?.trim() && detail.hasAttachedFile;
+            if (isAttachmentOnly && index < candidates.length - 1) {
+              result.detailSkipped.push(
+                `#${index + 1}: attachment only, no body`,
+              );
+              continue;
+            }
 
             result.detailUrl = item.detailUrl;
             result.detailItemIndex = index + 1;
