@@ -538,6 +538,9 @@ async function main() {
         for (const err of result.listErrors) {
           console.log(`  List: ${err}`);
         }
+        for (const skipped of result.detailSkipped) {
+          console.log(`  Item ${skipped}`);
+        }
         for (const err of result.detailErrors) {
           console.log(`  Detail: ${err}`);
         }
