@@ -110,10 +110,31 @@ import {
   parseYngogoList,
 } from '~/parsers/yngogo.parser';
 
+/**
+ * Makes every `parseDetail` report a failure as a rejected promise.
+ *
+ * Core parses a target's detail pages with
+ * `Promise.allSettled(pages.map(({ html }) => target.parseDetail(html)))`. A
+ * synchronous parser that throws escapes `map()` before `allSettled` sees it,
+ * so one malformed page rejects the whole newsletter run. As a rejection it
+ * costs only that article, logged as `crawl.detail.parse.failed`.
+ */
+export function isolateDetailParserErrors(
+  groups: CrawlingTargetGroup[],
+): CrawlingTargetGroup[] {
+  return groups.map((group) => ({
+    ...group,
+    targets: group.targets.map((target) => ({
+      ...target,
+      parseDetail: async (html: string) => target.parseDetail(html),
+    })),
+  }));
+}
+
 export function createCrawlingTargetGroups(
   customFetch?: typeof fetch,
 ): CrawlingTargetGroup[] {
-  return [
+  return isolateDetailParserErrors([
     {
       id: 'news',
       name: 'News',
@@ -786,7 +807,7 @@ export function createCrawlingTargetGroups(
         },
       ],
     },
-  ];
+  ]);
 }
 
 export interface SourceItem {
