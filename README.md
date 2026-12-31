@@ -78,7 +78,7 @@ For npm applications, merge the following into the **application's root `package
 }
 ```
 
-Cheerio and `juice` (used directly by this package and by core) also reach `css-what` through `cheerio-select`, and the latest `cheerio-select` (2.1.0) still requires `css-what` 6, which has no fix for [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4), [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942), and [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff). This repository overrides it, but that override does not reach your install either. Add it to the same root `overrides` until `cheerio-select` accepts `css-what` 8.1 or later:
+Cheerio also reaches `css-what` through `cheerio-select`, and the latest `cheerio-select` (2.1.0) still requires `css-what` 6, which has no fix for [GHSA-4x64-245j-54h4](https://github.com/advisories/GHSA-4x64-245j-54h4), [GHSA-2xp8-p559-r942](https://github.com/advisories/GHSA-2xp8-p559-r942), and [GHSA-9j36-46c5-8qff](https://github.com/advisories/GHSA-9j36-46c5-8qff). This repository overrides it, but that override does not reach your install either. Add it to the same root `overrides` until `cheerio-select` accepts `css-what` 8.1 or later:
 
 ```json
 {
@@ -104,15 +104,33 @@ Cheerio 1.2.0 (latest) also requires `parse5` 7, which has no fix for [GHSA-wp8c
 
 `parse5` 8 is ESM-only, which the Node.js versions this package supports can load from both ESM and CommonJS.
 
-Run `npm install`, inspect `npm ls undici css-what parse5`, and run `npm audit` (it still reports the `domutils` advisories described below), then commit the application's updated lockfile. If your application directly depends on undici 7.x, update that direct dependency to `^7.30.0` as well. A clean audit of this repository does not certify a consumer's dependency graph.
+Run `npm install`, inspect `npm ls undici css-what parse5`, and run `npm audit` (it reports the `domutils` advisories unless you also apply the steps below), then commit the application's updated lockfile. If your application directly depends on undici 7.x, update that direct dependency to `^7.30.0` as well. A clean audit of this repository does not certify a consumer's dependency graph.
 
-#### Unresolved: `domutils` advisories
+#### `domutils` advisories
 
-`npm audit` still reports `domutils` 3 under `cheerio`, `cheerio-select`, `css-select`, and `htmlparser2`: [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf) and [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr) (high), and [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w), [GHSA-f3vc-4w2g-4762](https://github.com/advisories/GHSA-f3vc-4w2g-4762), [GHSA-5pwf-qwq7-cwxj](https://github.com/advisories/GHSA-5pwf-qwq7-cwxj), and [GHSA-pvqx-4ghw-x6gp](https://github.com/advisories/GHSA-pvqx-4ghw-x6gp) (moderate). They are fixed only in `domutils` 4.1.0 or later, which no published `cheerio` or `cheerio-select` accepts yet. This repository leaves them unresolved until both publish releases that require it and `juice`, which pins `cheerio` to exactly 1.2.0, publishes a release that uses the new `cheerio`.
+Cheerio 1.2.0, `cheerio-select`, `css-select` 5, and `htmlparser2` 10 require `domutils` 3, which has no fix for [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf) and [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr) (high), or [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w), [GHSA-f3vc-4w2g-4762](https://github.com/advisories/GHSA-f3vc-4w2g-4762), [GHSA-5pwf-qwq7-cwxj](https://github.com/advisories/GHSA-5pwf-qwq7-cwxj), and [GHSA-pvqx-4ghw-x6gp](https://github.com/advisories/GHSA-pvqx-4ghw-x6gp) (moderate). They are fixed only in `domutils` 4.1.0 or later, which no published `cheerio` or `cheerio-select` accepts yet. `juice`, which inlines the newsletter CSS, no longer depends on Cheerio since 12.3.0 and is not affected; this package requires `juice` 12.4.0 or later.
 
-**Do not override `domutils` with version 4 directly.** The audit passes, and so do type checking and the build, but Cheerio then throws a `TypeError` while parsing pages and inlining newsletter CSS, because `cheerio-select` 2.1.0 and `css-select` 5 call `isTag`, which `domutils` 4 no longer exports.
+**Do not override `domutils` with version 4 directly.** The audit passes, and so do type checking and the build, but Cheerio then throws a `TypeError` while parsing pages, because `cheerio-select` 2.1.0 and `css-select` 5 call `isTag`, which `domutils` 4 no longer exports.
 
-The crawling parsers can reach the affected search and text functions through Cheerio, but only with HTML from the configured crawling targets that is very deeply nested or has a very large number of nodes. Such a page can slow a run down. If it makes a detail parser throw, only that article is skipped. The feed function in GHSA-67qx-9g9r-35qr is not used. If you need to resolve the advisories earlier, the [core README](https://github.com/heripo-lab/llm-newsletter-kit-core#domutils-advisories) describes a small local module for your application; this repository's tests also pass with it.
+This repository resolves the advisories with [vendor/domutils-compat](./vendor/domutils-compat), a small local module that re-exports `domutils` 4 and adds `isTag` back. It applies only to this repository's development and CI: it is not in the published package, and npm ignores its override in your install. Without it, `npm audit` in your application still reports these advisories. The crawling parsers can reach the affected search and text functions, but only with HTML from the configured crawling targets that is very deeply nested or has a very large number of nodes. Such a page can slow a run down, and if it makes a detail parser throw, only that article is skipped. The feed function in GHSA-67qx-9g9r-35qr is not used.
+
+To resolve them in your application as well, copy the `vendor/domutils-compat` directory into it and merge the following into its root `package.json`:
+
+```json
+{
+  "dependencies": {
+    "domutils": "file:./vendor/domutils-compat"
+  },
+  "overrides": {
+    "cheerio": {
+      "domutils@^3.0.0": "$domutils",
+      "parse5": "^8.1.1"
+    }
+  }
+}
+```
+
+Then run `npm install` and check the result with `npm ls domutils`. Remove the module, the dependency, and the `domutils` override once `cheerio` and `cheerio-select` publish releases that require `domutils` 4.1 or later.
 
 ## Quick Start
 
@@ -175,7 +193,7 @@ Candidate selection belongs to your repository. Persist `usedArticles` associati
 
 ### Recent titles and source deadlines
 
-These APIs use the published core 3.2.8 package. The peer dependency requires
+These APIs use the published core 3.2.9 package. The peer dependency requires
 `~3.2.5`, and `npm ci` installs the locked package without a local core link.
 
 - Implement optional `NewsletterRepository.findRecentPublishedTitles({ fromInclusive, toExclusive })`
@@ -363,7 +381,7 @@ The optional `contentGeneration: { provider, apiKey, model? }` compatibility pat
 
 Core 3.2 downloads each article's images and sends their bytes instead of URLs, refusing non-public addresses. When the application supplies `customFetch`, images are downloaded through it behind a robots.txt gate, so a proxy or TLS workaround a board needs applies to its images too; that gate's robots.txt lookup never follows a redirect to another host. Core checks every image URL and redirect hop before calling that fetch, but checking the address at connect time, against DNS rebinding, is then up to the application's fetch. Without `customFetch`, core's own download is used, which checks addresses as it connects but skips robots.txt for images. The analysis prompt asks for two labelled paragraphs: `시각 맥락` describes what the images show, and `이미지 속 정보` carries legible text read from them — event names, dates, venues, organisers and deadlines that a poster-only notice leaves out of its body. The generation prompt may cite `이미지 속 정보` to fill in such facts, prefers the body when the two disagree, and treats everything else in the image analysis as context only. Deadline extraction still ignores image analysis.
 
-[src/config/index.ts](./src/config/index.ts) defines Korean output (`outputLanguage: '한국어'`), the cultural heritage domain (`expertField: ['문화유산']`), brand name, `subscribePageUrl`, LLM `maxRetries: 5`, chain `stopAfterAttempt: 3`, and generation `temperature: 0.3`. Publication settings are `minimumArticleCountForIssue: 5` and `priorityArticleScoreThreshold: 8`; the core engine evaluates them. In the locked core 3.2.8 implementation, the count check skips **5 or fewer** candidates unless at least one has importance score >= 8. An empty candidate list is always skipped.
+[src/config/index.ts](./src/config/index.ts) defines Korean output (`outputLanguage: '한국어'`), the cultural heritage domain (`expertField: ['문화유산']`), brand name, `subscribePageUrl`, LLM `maxRetries: 5`, chain `stopAfterAttempt: 3`, and generation `temperature: 0.3`. Publication settings are `minimumArticleCountForIssue: 5` and `priorityArticleScoreThreshold: 8`; the core engine evaluates them. In the locked core 3.2.9 implementation, the count check skips **5 or fewer** candidates unless at least one has importance score >= 8. An empty candidate list is always skipped.
 
 ## Crawling targets and parsers
 
