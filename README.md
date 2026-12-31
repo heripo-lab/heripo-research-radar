@@ -104,15 +104,33 @@ Cheerio 1.2.0 (latest) also requires `parse5` 7, which has no fix for [GHSA-wp8c
 
 `parse5` 8 is ESM-only, which the Node.js versions this package supports can load from both ESM and CommonJS.
 
-Run `npm install`, inspect `npm ls undici css-what parse5`, and run `npm audit` (it still reports the `domutils` advisories described below), then commit the application's updated lockfile. If your application directly depends on undici 7.x, update that direct dependency to `^7.30.0` as well. A clean audit of this repository does not certify a consumer's dependency graph.
+Run `npm install`, inspect `npm ls undici css-what parse5`, and run `npm audit` (it reports the `domutils` advisories unless you also apply the steps below), then commit the application's updated lockfile. If your application directly depends on undici 7.x, update that direct dependency to `^7.30.0` as well. A clean audit of this repository does not certify a consumer's dependency graph.
 
-#### Unresolved: `domutils` advisories
+#### `domutils` advisories
 
-`npm audit` still reports `domutils` 3 under `cheerio`, `cheerio-select`, `css-select`, and `htmlparser2`: [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf) and [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr) (high), and [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w), [GHSA-f3vc-4w2g-4762](https://github.com/advisories/GHSA-f3vc-4w2g-4762), [GHSA-5pwf-qwq7-cwxj](https://github.com/advisories/GHSA-5pwf-qwq7-cwxj), and [GHSA-pvqx-4ghw-x6gp](https://github.com/advisories/GHSA-pvqx-4ghw-x6gp) (moderate). They are fixed only in `domutils` 4.1.0 or later, which no published `cheerio` or `cheerio-select` accepts yet. This repository leaves them unresolved until both publish releases that require it. `juice`, which inlines the newsletter CSS, no longer depends on Cheerio since 12.3.0 and is not affected; this package requires `juice` 12.4.0 or later.
+Cheerio 1.2.0, `cheerio-select`, `css-select` 5, and `htmlparser2` 10 require `domutils` 3, which has no fix for [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf) and [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr) (high), or [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w), [GHSA-f3vc-4w2g-4762](https://github.com/advisories/GHSA-f3vc-4w2g-4762), [GHSA-5pwf-qwq7-cwxj](https://github.com/advisories/GHSA-5pwf-qwq7-cwxj), and [GHSA-pvqx-4ghw-x6gp](https://github.com/advisories/GHSA-pvqx-4ghw-x6gp) (moderate). They are fixed only in `domutils` 4.1.0 or later, which no published `cheerio` or `cheerio-select` accepts yet. `juice`, which inlines the newsletter CSS, no longer depends on Cheerio since 12.3.0 and is not affected; this package requires `juice` 12.4.0 or later.
 
 **Do not override `domutils` with version 4 directly.** The audit passes, and so do type checking and the build, but Cheerio then throws a `TypeError` while parsing pages, because `cheerio-select` 2.1.0 and `css-select` 5 call `isTag`, which `domutils` 4 no longer exports.
 
-The crawling parsers can reach the affected search and text functions through Cheerio, but only with HTML from the configured crawling targets that is very deeply nested or has a very large number of nodes. Such a page can slow a run down. If it makes a detail parser throw, only that article is skipped. The feed function in GHSA-67qx-9g9r-35qr is not used. If you need to resolve the advisories earlier, the [core 3.2.8 README](https://github.com/heripo-lab/llm-newsletter-kit-core/blob/v3.2.8/README.md#domutils-advisories) describes a small local module for your application; this repository's tests also pass with it.
+This repository resolves the advisories with [vendor/domutils-compat](./vendor/domutils-compat), a small local module that re-exports `domutils` 4 and adds `isTag` back. It applies only to this repository's development and CI: it is not in the published package, and npm ignores its override in your install. Without it, `npm audit` in your application still reports these advisories. The crawling parsers can reach the affected search and text functions, but only with HTML from the configured crawling targets that is very deeply nested or has a very large number of nodes. Such a page can slow a run down, and if it makes a detail parser throw, only that article is skipped. The feed function in GHSA-67qx-9g9r-35qr is not used.
+
+To resolve them in your application as well, copy the `vendor/domutils-compat` directory into it and merge the following into its root `package.json`:
+
+```json
+{
+  "dependencies": {
+    "domutils": "file:./vendor/domutils-compat"
+  },
+  "overrides": {
+    "cheerio": {
+      "domutils@^3.0.0": "$domutils",
+      "parse5": "^8.1.1"
+    }
+  }
+}
+```
+
+Then run `npm install` and check the result with `npm ls domutils`. Remove the module, the dependency, and the `domutils` override once `cheerio` and `cheerio-select` publish releases that require `domutils` 4.1 or later.
 
 ## Quick Start
 

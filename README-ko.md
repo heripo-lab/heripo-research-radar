@@ -103,15 +103,33 @@ Cheerio는 `cheerio-select`를 거쳐 `css-what`에 닿습니다. 최신 `cheeri
 
 `parse5` 8은 ESM 전용이며, 이 패키지가 지원하는 Node.js 버전에서는 ESM과 CommonJS 양쪽에서 불러올 수 있습니다.
 
-`npm install` 실행 후 `npm ls undici css-what parse5`와 `npm audit`(아래에서 설명하는 `domutils` 취약점은 계속 보고됩니다)으로 확인하고 애플리케이션의 갱신된 잠금 파일을 커밋하세요. 애플리케이션이 undici 7.x를 직접 의존성으로 선언했다면 해당 범위도 `^7.30.0`으로 올리세요. 이 저장소의 audit 통과는 소비자의 의존성 트리에 대한 보안 보장이 아닙니다.
+`npm install` 실행 후 `npm ls undici css-what parse5`와 `npm audit`(아래 절차까지 적용하지 않으면 `domutils` 취약점이 보고됩니다)으로 확인하고 애플리케이션의 갱신된 잠금 파일을 커밋하세요. 애플리케이션이 undici 7.x를 직접 의존성으로 선언했다면 해당 범위도 `^7.30.0`으로 올리세요. 이 저장소의 audit 통과는 소비자의 의존성 트리에 대한 보안 보장이 아닙니다.
 
-#### 미해결: `domutils` 취약점
+#### `domutils` 취약점
 
-`npm audit`은 `cheerio`, `cheerio-select`, `css-select`, `htmlparser2`가 쓰는 `domutils` 3을 계속 보고합니다. 심각도 high인 [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf), [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr)과 moderate인 [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w), [GHSA-f3vc-4w2g-4762](https://github.com/advisories/GHSA-f3vc-4w2g-4762), [GHSA-5pwf-qwq7-cwxj](https://github.com/advisories/GHSA-5pwf-qwq7-cwxj), [GHSA-pvqx-4ghw-x6gp](https://github.com/advisories/GHSA-pvqx-4ghw-x6gp)입니다. 수정은 `domutils` 4.1.0 이상에만 있고, 이를 허용하는 `cheerio`나 `cheerio-select`는 아직 배포되지 않았습니다. 이 저장소는 두 패키지가 모두 수정된 버전을 요구하는 릴리스를 낼 때까지 해결을 보류합니다. 뉴스레터 CSS를 인라인하는 `juice`는 12.3.0부터 Cheerio에 의존하지 않아 영향이 없으며, 이 패키지는 `juice` 12.4.0 이상을 요구합니다.
+Cheerio 1.2.0, `cheerio-select`, `css-select` 5, `htmlparser2` 10은 `domutils` 3을 요구하며, 3.x에는 심각도 high인 [GHSA-42h4-gpjh-8xhf](https://github.com/advisories/GHSA-42h4-gpjh-8xhf), [GHSA-67qx-9g9r-35qr](https://github.com/advisories/GHSA-67qx-9g9r-35qr)과 moderate인 [GHSA-qx47-vpjg-465w](https://github.com/advisories/GHSA-qx47-vpjg-465w), [GHSA-f3vc-4w2g-4762](https://github.com/advisories/GHSA-f3vc-4w2g-4762), [GHSA-5pwf-qwq7-cwxj](https://github.com/advisories/GHSA-5pwf-qwq7-cwxj), [GHSA-pvqx-4ghw-x6gp](https://github.com/advisories/GHSA-pvqx-4ghw-x6gp)의 수정이 없습니다. 수정은 `domutils` 4.1.0 이상에만 있고, 이를 허용하는 `cheerio`나 `cheerio-select`는 아직 배포되지 않았습니다. 뉴스레터 CSS를 인라인하는 `juice`는 12.3.0부터 Cheerio에 의존하지 않아 영향이 없으며, 이 패키지는 `juice` 12.4.0 이상을 요구합니다.
 
 **`domutils`를 버전 4로 직접 override하지 마세요.** audit은 물론 타입 검사와 빌드도 통과하지만, 페이지를 파싱할 때 Cheerio에서 `TypeError`가 발생합니다. `cheerio-select` 2.1.0과 `css-select` 5가 호출하는 `isTag`를 `domutils` 4가 더 이상 내보내지 않기 때문입니다.
 
-크롤링 파서는 Cheerio를 거쳐 취약한 검색·텍스트 함수에 닿을 수 있습니다. 다만 설정된 크롤링 대상이 매우 깊게 중첩되었거나 노드가 매우 많은 HTML을 보낼 때만 해당합니다. 그런 페이지는 실행을 느리게 할 수 있고, 상세 파서에서 예외가 나면 해당 기사만 건너뜁니다. GHSA-67qx-9g9r-35qr의 피드 함수는 사용하지 않습니다. 더 일찍 해결해야 한다면 [core 3.2.8 README](https://github.com/heripo-lab/llm-newsletter-kit-core/blob/v3.2.8/README.md#domutils-advisories)에 애플리케이션용 소형 로컬 모듈을 만드는 방법이 있으며, 이 저장소의 테스트도 그 모듈로 통과합니다.
+이 저장소는 `domutils` 4를 그대로 내보내면서 `isTag`만 다시 추가한 소형 로컬 모듈 [vendor/domutils-compat](./vendor/domutils-compat)으로 해결합니다. 이 모듈은 이 저장소의 개발과 CI에만 적용됩니다. 배포 패키지에는 들어 있지 않고, 소비자 설치에서는 npm이 override를 무시합니다. 따로 적용하지 않으면 애플리케이션의 `npm audit`은 이 취약점을 계속 보고합니다. 크롤링 파서는 취약한 검색·텍스트 함수에 닿을 수 있지만, 설정된 크롤링 대상이 매우 깊게 중첩되었거나 노드가 매우 많은 HTML을 보낼 때만 해당합니다. 그런 페이지는 실행을 느리게 할 수 있고, 상세 파서에서 예외가 나면 해당 기사만 건너뜁니다. GHSA-67qx-9g9r-35qr의 피드 함수는 사용하지 않습니다.
+
+애플리케이션에서도 해결하려면 `vendor/domutils-compat` 디렉터리를 복사하고 루트 `package.json`에 다음 설정을 병합하세요.
+
+```json
+{
+  "dependencies": {
+    "domutils": "file:./vendor/domutils-compat"
+  },
+  "overrides": {
+    "cheerio": {
+      "domutils@^3.0.0": "$domutils",
+      "parse5": "^8.1.1"
+    }
+  }
+}
+```
+
+그다음 `npm install`을 실행하고 `npm ls domutils`로 확인하세요. `cheerio`와 `cheerio-select`가 `domutils` 4.1 이상을 요구하는 버전을 배포하면 모듈, 의존성, `domutils` override를 제거하세요.
 
 ## 빠른 시작
 
